@@ -1,0 +1,19 @@
+# Données (téléchargées par script, trop volumineuses pour Git)
+data/raw/
+data/generated/
+*.csv
+!results/**/*.csv
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

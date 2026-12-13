@@ -1,0 +1,163 @@
+# =============================================================================
+# Projet Big Data - Comparaison Avro / ORC / Parquet, Parquet vs HBase, Spark ML
+# Stack : HDFS 3.3.6 | Hive Metastore 3.1.3 (PostgreSQL) | HiveServer2
+#         Spark 3.5.7 (PySpark + Jupyter) | HBase 2.5.12 (+ Thrift)
+#
+# Démarrage :   docker compose up -d --build
+# Arrêt :       docker compose down          (les données sont conservées)
+# Remise à 0 :  docker compose down -v       (supprime aussi les volumes)
+# =============================================================================
+name: projet-bigdata
+
+services:
+
+  # ---------------------------------------------------------------- HDFS -----
+  namenode:
+    image: apache/hadoop:3.3.6
+    container_name: namenode
+    hostname: namenode
+    user: root
+    # Formate le NameNode au premier démarrage uniquement, puis le lance
+    command: >
+      bash -c "if [ ! -d /hadoop/dfs/name/current ]; then
+                 hdfs namenode -format -force -nonInteractive;
+               fi;
+               hdfs namenode"
+    ports:
+      - "9870:9870"            # Interface web HDFS
+    volumes:
+      - namenode_data:/hadoop/dfs/name
+      - ./config/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./config/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/9870'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  datanode:
+    image: apache/hadoop:3.3.6
+    container_name: datanode
+    hostname: datanode
+    user: root
+    command: ["hdfs", "datanode"]
+    ports:
+      - "9864:9864"            # Interface web DataNode
+    volumes:
+      - datanode_data:/hadoop/dfs/data
+      - ./config/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./config/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    depends_on:
+      namenode:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------- HIVE -----
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    hostname: postgres
+    environment:
+      POSTGRES_DB: metastore
+      POSTGRES_USER: hive
+      POSTGRES_PASSWORD: hive
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hive -d metastore"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  hive-metastore:
+    build: ./docker/hive
+    image: projet-bigdata/hive:3.1.3
+    container_name: hive-metastore
+    hostname: hive-metastore
+    command: ["metastore"]
+    ports:
+      - "9083:9083"            # Thrift du metastore
+    volumes:
+      - ./config/hive/hive-site.xml:/opt/hive/conf/hive-site.xml:ro
+      - ./config/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./config/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      namenode:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/9083'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  hiveserver2:
+    image: projet-bigdata/hive:3.1.3
+    container_name: hiveserver2
+    hostname: hiveserver2
+    command: ["hiveserver2"]
+    environment:
+      SERVICE_OPTS: "-Dhive.metastore.uris=thrift://hive-metastore:9083"
+    ports:
+      - "10000:10000"          # JDBC (beeline)
+      - "10002:10002"          # Interface web HiveServer2
+    volumes:
+      - ./config/hive/hive-site.xml:/opt/hive/conf/hive-site.xml:ro
+      - ./config/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./config/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    depends_on:
+      hive-metastore:
+        condition: service_healthy
+
+  # --------------------------------------------------------------- HBASE -----
+  hbase:
+    build: ./docker/hbase
+    image: projet-bigdata/hbase:2.5.12
+    container_name: hbase
+    hostname: hbase
+    environment:
+      HBASE_HEAPSIZE: 1G
+    ports:
+      - "16010:16010"          # Interface web HBase Master
+      - "9090:9090"            # Thrift (utilisé par happybase)
+    volumes:
+      - hbase_zk:/data
+      - ./config/hbase/hbase-site.xml:/opt/hbase/conf/hbase-site.xml:ro
+      - ./config/hadoop/core-site.xml:/opt/hbase/conf/core-site.xml:ro
+      - ./config/hadoop/hdfs-site.xml:/opt/hbase/conf/hdfs-site.xml:ro
+    depends_on:
+      namenode:
+        condition: service_healthy
+      datanode:
+        condition: service_started
+
+  # --------------------------------------------------------------- SPARK -----
+  spark:
+    build: ./docker/spark
+    image: projet-bigdata/spark:3.5.7
+    container_name: spark
+    hostname: spark
+    ports:
+      - "8888:8888"            # JupyterLab
+      - "4040:4040"            # Spark UI (active pendant un job)
+    volumes:
+      - .:/workspace                                  # le dépôt entier
+      - ./config/spark:/opt/spark/conf:ro             # spark-defaults + hive-site
+      - ./config/hadoop:/etc/hadoop/conf:ro           # core-site + hdfs-site
+    depends_on:
+      hive-metastore:
+        condition: service_healthy
+      hbase:
+        condition: service_started
+
+# Nom de réseau SANS underscore : Hive 3 résout les hôtes en FQDN
+# (ex. hive-metastore.bigdata-net) et refuse "_" dans une URI.
+networks:
+  default:
+    name: bigdata-net
+
+volumes:
+  namenode_data:
+  datanode_data:
+  postgres_data:
+  hbase_zk:

@@ -1,0 +1,7 @@
+jupyterlab>=4,<5
+numpy<2
+pandas>=2.0,<2.3
+pyarrow>=14
+matplotlib
+seaborn
+happybase==1.2.0
