@@ -1,8 +1,7 @@
-# Données (téléchargées par script, trop volumineuses pour Git)
-data/raw/
-data/generated/
-*.csv
-!results/**/*.csv
+# Données (trop volumineuses pour Git) : seul data/README.md est versionné
+data/*
+!data/.gitkeep
+!data/README.md
 
 # Python / Jupyter
 __pycache__/

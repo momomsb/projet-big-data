@@ -5,3 +5,4 @@ pyarrow>=14
 matplotlib
 seaborn
 happybase==1.2.0
+openpyxl
