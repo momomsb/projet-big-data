@@ -6,3 +6,4 @@ matplotlib
 seaborn
 happybase==1.2.0
 openpyxl
+tabulate

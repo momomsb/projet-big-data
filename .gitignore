@@ -3,6 +3,10 @@ data/*
 !data/.gitkeep
 !data/README.md
 
+# Journaux d'exécution
+results/logs/
+*.log
+
 # Python / Jupyter
 __pycache__/
 *.pyc
