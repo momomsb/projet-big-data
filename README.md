@@ -160,6 +160,7 @@ docker compose logs -f hbase
 | Partie 1 : HDFS + tables Hive | [src/02_ingest_hive.py](src/02_ingest_hive.py) | `docker compose exec spark spark-submit src/02_ingest_hive.py` |
 | Partie 2 : Avro / ORC / Parquet | [src/03_formats_benchmark.py](src/03_formats_benchmark.py) | `docker compose exec spark spark-submit src/03_formats_benchmark.py` |
 | Partie 3 : Parquet ou HBase | [src/04_parquet_vs_hbase.py](src/04_parquet_vs_hbase.py) | `docker compose exec spark spark-submit src/04_parquet_vs_hbase.py` |
+| Partie 4 : Spark ML | [src/05_spark_ml.py](src/05_spark_ml.py) | `docker compose exec spark spark-submit src/05_spark_ml.py` |
 
 Les datasets à télécharger sont décrits dans [data/README.md](data/README.md).
 
@@ -288,3 +289,71 @@ Une architecture typique combine les deux : HBase comme couche de service temps 
 - L'accès Thrift et Python désavantage HBase pour les opérations en masse. Une insertion en masse native (`HFileOutputFormat2` / bulk load) ou un connecteur Java réduirait l'écart, sans changer la différence de fond entre stockage par cellules et stockage en colonnes.
 - HBase tourne en mode standalone (une seule région), sur la même machine que Spark.
 - Après le tour de chauffe, le cache de blocs de HBase et le cache disque du système sont chauds : les lectures mesurées sont des lectures « à chaud ».
+
+---
+
+## 12. Partie 4 : Spark ML
+
+### Problème et méthode
+
+- **Tâche** : prédire `machine_failure` sur le dataset **AI4I 2020**, une classification binaire. Les pannes ne représentent que **3,4 %** des 10 000 machines.
+- **Données** : la table brute `ai4i_csv` est d'abord écrite en Parquet dans Hive (`projet_bigdata.ai4i_parquet`), conformément à la conclusion de la partie 2.
+- **Variables exclues pour éviter une fuite de données** : `TWF`, `HDF`, `PWF`, `OSF` et `RNF` sont les *types* de panne. Elles déterminent directement la cible. `udi` et `product_id` sont des identifiants.
+- **Variables dérivées**, issues de la documentation du dataset et calculées dans le pipeline (`SQLTransformer`) :
+  - `temp_diff_k` = température du process − température de l'air (panne de dissipation thermique) ;
+  - `power_w` = couple × vitesse angulaire (panne de puissance) ;
+  - `strain` = usure de l'outil × couple (surcharge).
+- **Pipeline** : `SQLTransformer` → `StringIndexer` + `OneHotEncoder` (type L/M/H) → `VectorAssembler` → `StandardScaler` → modèle. Le pipeline complet est sauvegardé : le modèle s'applique directement aux données brutes.
+- **Classes déséquilibrées** : pondération équilibrée (`weightCol`), avec un poids de 15,7 pour une panne et de 0,52 pour une machine normale. Seul le perceptron multicouche ne supporte pas `weightCol` dans Spark.
+- **Protocole d'évaluation** :
+  - séparation **stratifiée 80/20** avec une graine fixe : 8 079 lignes d'entraînement et 1 921 de test, dont 82 pannes ;
+  - choix des hyperparamètres par **validation croisée à 3 plis** sur l'ensemble d'entraînement uniquement, avec l'**AUC-PR** comme critère ;
+  - évaluation finale sur l'ensemble de test, avec un seuil de décision à 0,5.
+- **Métriques** :
+  - l'**AUC-PR** (aire sous la courbe précision-rappel) est la métrique principale : elle tient compte du déséquilibre des classes ;
+  - **F1, précision et rappel** sont calculés sur la classe « panne » ;
+  - l'**AUC-ROC** et l'exactitude sont données à titre indicatif. Un modèle qui prédit toujours « pas de panne » a 95,7 % d'exactitude sur ce test.
+  - Les AUC sont calculées sur la **probabilité** de panne. La colonne `rawPrediction` n'est pas un score comparable pour tous les modèles : pour Naive Bayes, elle contient des log-vraisemblances, ce qui donnait une AUC-PR fausse de 0,05.
+- **Temps** : `cv_time_s` (validation croisée), `train_time_s` (entraînement final avec les meilleurs paramètres), `predict_time_s` (prédiction sur le test).
+
+### Tableau comparatif (ensemble de test)
+
+| Algorithme | AUC-PR | AUC-ROC | F1 | Précision | Rappel | Exactitude | Pannes détectées / 82 | Fausses alertes | Entraînement (s) | Validation croisée (s) | Meilleurs paramètres |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **Forêt aléatoire** | **0,893** | 0,974 | **0,859** | **0,955** | 0,780 | **0,989** | 64 | **3** | 8,9 | 46 | numTrees=100, maxDepth=12 |
+| Gradient boosting (GBT) | 0,857 | **0,982** | 0,625 | 0,475 | **0,915** | 0,953 | **75** | 83 | 28,0 | 226 | maxIter=100, maxDepth=3 |
+| Perceptron multicouche | 0,842 | 0,972 | 0,776 | 0,843 | 0,720 | 0,982 | 59 | 11 | 11,5 | 53 | couches [10, 16, 8, 2] |
+| Arbre de décision | 0,837 | 0,918 | 0,642 | 0,519 | 0,841 | 0,960 | 69 | 64 | 2,1 | 15 | maxDepth=10, minInstancesPerNode=5 |
+| Naive Bayes gaussien | 0,503 | 0,936 | 0,321 | 0,200 | 0,817 | 0,853 | 67 | 268 | **0,9** | 7 | – |
+| SVM linéaire | 0,498 | 0,937 | 0,349 | 0,219 | 0,854 | 0,864 | 70 | 249 | 10,1 | 86 | regParam=0 |
+| Régression logistique | 0,486 | 0,934 | 0,329 | 0,206 | 0,817 | 0,858 | 67 | 258 | 2,5 | 61 | regParam=0, elasticNet=0 |
+
+![Comparaison Spark ML](results/figures/ml_comparaison.png)
+
+### Résultats enregistrés dans Hive
+
+| Table | Contenu |
+|---|---|
+| `projet_bigdata.ml_results` | Tableau comparatif de la dernière exécution : métriques, matrice de confusion, temps, meilleurs paramètres |
+| `projet_bigdata.ml_results_history` | Toutes les exécutions, ajoutées à la suite, distinguées par `run_ts` |
+| `projet_bigdata.ml_predictions` | Prédictions du meilleur modèle sur le test (`udi`, `label`, `prediction`, `score_panne`) |
+| `projet_bigdata.ml_feature_importance` | Importance des variables de la forêt aléatoire |
+
+Le meilleur modèle (pipeline complet) est sauvegardé dans `hdfs:///models/ai4i_best`. Les résultats sont aussi exportés dans [results/ml_results.csv](results/ml_results.csv). Pour vérifier depuis Hive :
+
+```powershell
+docker compose exec hiveserver2 beeline -u jdbc:hive2://localhost:10000 -n hive -e "SELECT algorithme, auc_pr, f1, train_time_s FROM projet_bigdata.ml_results ORDER BY auc_pr DESC"
+```
+
+### Analyse
+
+1. **La forêt aléatoire est le meilleur compromis.** Elle a la meilleure AUC-PR (0,893) et le meilleur F1 (0,859), et ne produit que **3 fausses alertes** pour 64 pannes détectées sur 82. En moyennant de nombreux arbres profonds, elle capte les seuils non linéaires qui provoquent les pannes, sans trop coller aux données d'entraînement.
+2. **Le gradient boosting détecte le plus de pannes**, avec un rappel de 0,915 (seulement 7 pannes manquées) et la meilleure AUC-ROC. En contrepartie, il produit 83 fausses alertes au seuil de 0,5. Si manquer une panne coûte beaucoup plus cher qu'une intervention inutile, c'est le modèle à choisir, ou bien une forêt aléatoire avec un seuil plus bas. C'est aussi le plus lent : 28 s d'entraînement et 226 s de validation croisée, car ses 100 arbres sont construits les uns après les autres.
+3. **Les modèles linéaires (régression logistique, SVM) et Naive Bayes plafonnent à une AUC-PR d'environ 0,5.** Ils détectent la plupart des pannes, mais avec environ 250 fausses alertes. Les règles de panne d'AI4I sont **non linéaires** : par exemple, une puissance *en dehors* de l'intervalle [3 500, 9 000] W, ou un faible écart de température *combiné à* une vitesse faible. Une frontière de décision linéaire, ou des variables supposées indépendantes, ne peuvent pas représenter ces règles.
+4. **Une AUC-ROC élevée ne suffit pas.** Les modèles linéaires ont une AUC-ROC de 0,93, qui semble bonne, alors que leur précision n'est que de 0,2. Avec 3,4 % de pannes, l'AUC-PR et le F1 révèlent ce que l'AUC-ROC et l'exactitude masquent. Naive Bayes a même une exactitude (85 %) *inférieure* à celle d'un modèle qui prédit toujours « pas de panne » (95,7 %).
+5. **Les variables dérivées sont utiles.** Dans la forêt aléatoire, `power_w`, `temp_diff_k` et `strain` représentent ensemble **36 % de l'importance totale**. Le type de produit (L/M/H) n'a presque aucun poids.
+
+   ![Importance des variables](results/figures/ml_importance_variables.png)
+6. **Temps d'entraînement.** Naive Bayes, l'arbre de décision et la régression logistique s'entraînent en moins de 3 s. La forêt aléatoire prend 9 s (ses arbres sont construits en parallèle), le gradient boosting 28 s (construction séquentielle). La validation croisée, environ 3 × 4 entraînements par modèle, représente l'essentiel du coût total.
+
+**Limites.** Avec 82 pannes dans le test, chaque panne compte pour 1,2 point de rappel, donc les écarts de quelques points entre modèles ne sont pas significatifs. Une validation croisée répétée ou un test plus large donnerait des intervalles de confiance. Le seuil de décision (0,5) n'a pas été optimisé. Les temps sont mesurés en `local[*]` sur une seule machine (8 cœurs).

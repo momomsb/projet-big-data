@@ -1,0 +1,11 @@
+variable,importance,algorithme
+torque_nm,0.2028841159175196,Forêt aléatoire
+rotational_speed_rpm,0.19643155336328952,Forêt aléatoire
+power_w,0.15382744413781604,Forêt aléatoire
+tool_wear_min,0.15030673188808535,Forêt aléatoire
+temp_diff_k,0.11138301996078334,Forêt aléatoire
+strain,0.09665961118959211,Forêt aléatoire
+air_temperature_k,0.04707433938597621,Forêt aléatoire
+process_temperature_k,0.03212220351368177,Forêt aléatoire
+type=M,0.005279144447245691,Forêt aléatoire
+type=L,0.004031836196010361,Forêt aléatoire
