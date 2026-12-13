@@ -1,0 +1,4 @@
+Lecture par clé Parquet :
+*(1) Filter (isnotnull(row_key#1896) AND (row_key#1896 = 546682#0001))
++- *(1) ColumnarToRow
+   +- FileScan parquet [row_key#1896,invoice_no#1897,stock_code#1898,description#1899,quantity#1900,invoice_date#1901,unit_price#1902,customer_id#1903,country#1904] Batched: true, DataFilters: [isnotnull(row_key#1896), (row_key#1896 = 546682#0001)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[hdfs://namenode:8020/data/parquet_vs_hbase/online_retail_x1], PartitionFilters: [], PushedFilters: [IsNotNull(row_key), EqualTo(row_key,546682#0001)], ReadSchema: struct<row_key:string,invoice_no:string,stock_code:string,description:string,quantity:int,invoice...

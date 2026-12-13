@@ -159,6 +159,7 @@ docker compose logs -f hbase
 | Conversion Excel → CSV | [src/01_prepare_data.py](src/01_prepare_data.py) | `docker compose exec spark python3 src/01_prepare_data.py` |
 | Partie 1 : HDFS + tables Hive | [src/02_ingest_hive.py](src/02_ingest_hive.py) | `docker compose exec spark spark-submit src/02_ingest_hive.py` |
 | Partie 2 : Avro / ORC / Parquet | [src/03_formats_benchmark.py](src/03_formats_benchmark.py) | `docker compose exec spark spark-submit src/03_formats_benchmark.py` |
+| Partie 3 : Parquet ou HBase | [src/04_parquet_vs_hbase.py](src/04_parquet_vs_hbase.py) | `docker compose exec spark spark-submit src/04_parquet_vs_hbase.py` |
 
 Les datasets à télécharger sont décrits dans [data/README.md](data/README.md).
 
@@ -223,3 +224,67 @@ Toutes les configurations sont dans [results/formats_summary.csv](results/format
 **Conclusion.** Avro convient à l'écriture et à l'échange de données, ligne par ligne. Parquet ou ORC conviennent au stockage analytique. Pour la suite du projet (comparaison avec HBase, Spark ML), on retient **Parquet** : il est le plus compact, il est le format par défaut de Spark et il est largement supporté (Hive, Spark, Trino, pandas/pyarrow).
 
 **Limites.** Une seule machine : HDFS et Spark partagent les mêmes disques et la même RAM, et le cache disque du système n'est pas vidé entre les mesures. Les valeurs absolues dépendent du matériel, mais les rapports entre formats sont stables d'une configuration à l'autre. Pour un rapport final, relancer avec `--runs 5`.
+
+---
+
+## 11. Partie 3 : Parquet ou HBase
+
+### Modèle de données et méthode
+
+- **Dataset** : Online Retail, 541 909 lignes.
+- **Clé de ligne** : `<invoice_no>#<n° de ligne sur 4 chiffres>` (ex. `536365#0001`). Une facture correspond donc à une plage contiguë de clés. La même clé `row_key` est stockée dans Parquet, qui est trié sur cette clé (8 fichiers).
+- **Table HBase** `online_retail` : une famille de colonnes `d`, une colonne par attribut, valeurs en UTF-8. Les valeurs nulles ne sont pas stockées (HBase est creux). Compression **SNAPPY** (comme Parquet), cache de blocs, filtre de Bloom `ROW`, 1 version.
+  > ⚠️ Une table créée via Thrift a le cache de blocs **désactivé** par défaut, contrairement à HBase. Il faut l'activer explicitement, sinon les lectures par clé sont pénalisées.
+- **Accès à HBase via Thrift (`happybase`)**, faute de connecteur `hbase-spark` pour Spark 3.5. Les **insertions** et les **scans complets** sont parallélisés par Spark : 8 partitions, chacune avec sa propre connexion Thrift sur une plage de clés. Pour les requêtes Spark SQL, ces scans parallèles construisent un DataFrame typé, sur lequel on crée une vue temporaire.
+- **Taille** mesurée sur HDFS après avoir forcé l'écriture des données en mémoire (memstore). Thrift n'a pas de commande `flush` : on désactive puis réactive la table, ce qui ferme ses régions et écrit la memstore sur disque.
+- **Opérations** (3 répétitions + 1 chauffe, médiane) :
+
+| Opération | HBase | Parquet (Spark) |
+|---|---|---|
+| Insertion | `put` en lots de 2 000, 8 tâches parallèles | `df.write.parquet` |
+| Lecture par clé | `table.row(k)` × 1 000 | `WHERE row_key = k` × 30 (une requête chacune) |
+| Multi-get 1 000 clés | `table.rows(keys)` | jointure diffusée (`broadcast`) avec un DataFrame de clés |
+| Scan de plage | `scan(row_start, row_stop)` | `WHERE row_key >= a AND row_key < b` |
+| Scan complet | 8 scans parallèles | lecture complète (`noop`) |
+| Analytique | Spark SQL sur une vue alimentée par le scan HBase | Spark SQL sur une vue Parquet |
+
+- **Validation** : HBase contient bien 541 909 lignes, et les trois requêtes analytiques renvoient **les mêmes résultats** sur HBase et sur Parquet.
+
+### Résultats (Online Retail ×1, 541 909 lignes)
+
+| Opération | Lignes lues | HBase | Parquet | Plus rapide |
+|---|---:|---:|---:|---|
+| Insertion | 541 909 | 23,4 s (23 k lignes/s) | **2,4 s** (227 k lignes/s) | Parquet ×10 |
+| Taille sur HDFS | – | 37,5 Mo | **5,7 Mo** | Parquet ÷6,6 |
+| **Lecture par clé** | 1 | **1,25 ms / clé** | 154 ms / clé | **HBase ×123** |
+| Multi-get 1 000 clés | 1 000 | **0,18 s** | 0,36 s | HBase ×2 |
+| Scan 1 % des factures | 5 987 | 0,22 s | 0,19 s | équivalent |
+| Scan 10 % des factures | 53 968 | 1,89 s | **0,60 s** | Parquet ×3 |
+| Scan complet | 541 909 | 16,7 s | **0,45 s** | Parquet ×37 |
+| Spark SQL : CA par pays | 38 | 14,7 s | **0,27 s** | Parquet ×55 |
+| Spark SQL : CA mensuel | 13 | 16,8 s | **0,72 s** | Parquet ×23 |
+| Spark SQL : top 10 clients | 10 | 18,7 s | **0,25 s** | Parquet ×76 |
+
+Résultats détaillés : [results/parquet_hbase_summary.csv](results/parquet_hbase_summary.csv), [results/parquet_hbase_runs.csv](results/parquet_hbase_runs.csv), tables Hive `projet_bigdata.bench_parquet_hbase_runs` et `_summary`.
+
+![Parquet ou HBase](results/figures/parquet_hbase_online_retail_x1.png)
+
+### Analyse
+
+1. **Lecture par clé : HBase est environ 120 fois plus rapide** (1,25 ms contre 154 ms). HBase stocke les lignes triées par clé, avec un index de blocs et un filtre de Bloom. Un `get` va directement au bon bloc de 64 Ko, souvent déjà en cache. Parquet n'a pas d'index : même si le filtre est transmis au lecteur (`PushedFilters: [EqualTo(row_key, ...)]`, voir [results/parquet_hbase_plan.txt](results/parquet_hbase_plan.txt)) et que les statistiques min/max évitent de décoder les fichiers qui ne contiennent pas la clé, chaque lecture coûte un job Spark complet (planification, ouverture des fichiers, lecture des pieds de fichier). Ce coût fixe d'environ 150 ms domine.
+2. **Lecture par lots : l'écart se réduit, puis s'inverse.** Pour 1 000 clés, Parquet amortit son coût fixe en un seul job : HBase n'est plus que 2 fois plus rapide. Sur une plage de clés, les deux systèmes sont équivalents à 6 000 lignes, et Parquet est 3 fois plus rapide à 54 000 lignes. Le scan HBase renvoie les lignes une à une via Thrift et elles sont décodées en Python, alors que Parquet lit les colonnes par lots.
+   > Piège rencontré : pour Parquet, un filtre `isin(...)` sur 1 000 clés prenait **6,9 s**, contre **0,77 s** pour une jointure diffusée sur les mêmes clés. Avec beaucoup de valeurs, la jointure est la bonne approche dans Spark.
+3. **Analytique : Parquet est 23 à 76 fois plus rapide.** Pour une requête sur HBase, le temps est presque entièrement celui du scan complet (environ 15 à 19 s). Les 8 tâches Spark doivent extraire **toutes les colonnes de toutes les lignes** depuis HBase, ligne par ligne. Spark ne peut ni lire seulement les colonnes utiles, ni appliquer les filtres à la lecture. Avec Parquet, Spark ne lit que les 2 à 4 colonnes utiles, avec un décodage vectorisé.
+4. **Insertion : Parquet est 10 fois plus rapide.** HBase écrit chaque cellule dans le journal de transactions (WAL) et en mémoire (memstore), avant de l'écrire sur disque. Parquet écrit directement des colonnes compressées. Ici, le chemin Thrift et Python accentue l'écart.
+5. **Stockage : HBase prend 6,6 fois plus de place**, malgré SNAPPY. HBase stocke chaque **cellule** avec sa clé complète (clé de ligne, famille, nom de colonne, horodatage), soit environ 3,7 millions de cellules ici. Parquet stocke chaque colonne une seule fois, avec un encodage dictionnaire. Pour réduire cet écart : noms de colonnes courts, encodage `FAST_DIFF`, ou regroupement des attributs dans une seule cellule.
+
+**Conclusion.** Les deux systèmes sont **complémentaires**.
+- **HBase** sert les **accès aléatoires par clé** à faible latence : consulter une facture ou un client, mettre à jour une ligne. Il permet aussi de modifier une ligne en place et de garder plusieurs versions, ce qui est impossible avec des fichiers Parquet, qu'on ne modifie pas après écriture.
+- **Parquet** sert l'**analytique** et les traitements par lots : scans, agrégations, Spark ML.
+
+Une architecture typique combine les deux : HBase comme couche de service temps réel, et Parquet sur HDFS comme couche analytique.
+
+**Limites.**
+- L'accès Thrift et Python désavantage HBase pour les opérations en masse. Une insertion en masse native (`HFileOutputFormat2` / bulk load) ou un connecteur Java réduirait l'écart, sans changer la différence de fond entre stockage par cellules et stockage en colonnes.
+- HBase tourne en mode standalone (une seule région), sur la même machine que Spark.
+- Après le tour de chauffe, le cache de blocs de HBase et le cache disque du système sont chauds : les lectures mesurées sont des lectures « à chaud ».
