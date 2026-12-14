@@ -3,6 +3,9 @@ data/*
 !data/.gitkeep
 !data/README.md
 
+# Configuration locale (copie de .env.example)
+.env
+
 # Journaux d'exécution
 results/logs/
 *.log

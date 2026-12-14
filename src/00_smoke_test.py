@@ -12,7 +12,7 @@ from pyspark.sql import SparkSession
 
 spark = (
     SparkSession.builder
-    .appName("00-smoke-test")
+    .appName("smoke-test")
     .enableHiveSupport()
     .getOrCreate()
 )

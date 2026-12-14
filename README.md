@@ -68,6 +68,7 @@ Projet du module Big Data. Pipeline complet sur un cluster Hadoop conteneurisé 
 ```powershell
 git clone <url-du-depot>
 cd <depot>
+copy .env.example .env            # configuration lue par les notebooks
 docker compose up -d --build      # 1er lancement : ~10 min (téléchargement + build)
 docker compose ps                 # tous les services doivent être "Up"
 ```
@@ -126,6 +127,7 @@ docker compose logs -f hbase
 
 ```
 ├── docker-compose.yml        # définition de la stack
+├── .env.example              # configuration des notebooks (à copier en .env)
 ├── docker/                   # images construites (Dockerfiles + scripts de démarrage)
 │   ├── hbase/
 │   ├── hive/
@@ -135,7 +137,7 @@ docker compose logs -f hbase
 │   ├── hive/                 # hive-site.xml (metastore + HiveServer2)
 │   ├── hbase/                # hbase-site.xml
 │   └── spark/                # spark-defaults.conf, hive-site.xml (client), log4j2
-├── src/                      # scripts du pipeline (01_, 02_, 03_...)
+├── src/                      # notebooks du pipeline (01_, 02_, 03_...)
 ├── data/                     # datasets (non versionnés, voir data/README.md)
 ├── results/                  # mesures (CSV), plans d'exécution, figures/ (logs/ non versionné)
 └── docs/screenshots/         # captures des installations et configurations
@@ -154,13 +156,21 @@ docker compose logs -f hbase
 
 ## 8. Pipeline
 
-| Étape | Script | Commande |
+Chaque étape est un notebook Jupyter. On peut l'ouvrir dans JupyterLab (http://localhost:8888) et l'exécuter cellule par cellule, ou l'exécuter sans interface :
+
+```powershell
+docker compose exec spark jupyter nbconvert --to notebook --execute --inplace src/<notebook>.ipynb
+```
+
+`--inplace` enregistre les sorties (tableaux, graphiques) dans le notebook. Les chemins, noms d'hôtes et noms de tables viennent du fichier `.env` (voir [.env.example](.env.example)).
+
+| Étape | Notebook / script | Commande |
 |---|---|---|
-| Conversion Excel → CSV | [src/01_prepare_data.py](src/01_prepare_data.py) | `docker compose exec spark python3 src/01_prepare_data.py` |
-| Partie 1 : HDFS + tables Hive | [src/02_ingest_hive.py](src/02_ingest_hive.py) | `docker compose exec spark spark-submit src/02_ingest_hive.py` |
-| Partie 2 : Avro / ORC / Parquet | [src/03_formats_benchmark.py](src/03_formats_benchmark.py) | `docker compose exec spark spark-submit src/03_formats_benchmark.py` |
-| Partie 3 : Parquet ou HBase | [src/04_parquet_vs_hbase.py](src/04_parquet_vs_hbase.py) | `docker compose exec spark spark-submit src/04_parquet_vs_hbase.py` |
-| Partie 4 : Spark ML | [src/05_spark_ml.py](src/05_spark_ml.py) | `docker compose exec spark spark-submit src/05_spark_ml.py` |
+| Conversion Excel → CSV | [src/01_prepare_data.ipynb](src/01_prepare_data.ipynb) | `docker compose exec spark jupyter nbconvert --to notebook --execute --inplace src/01_prepare_data.ipynb` |
+| Partie 1 : HDFS + tables Hive | [src/02_ingest_hive.ipynb](src/02_ingest_hive.ipynb) | `docker compose exec spark jupyter nbconvert --to notebook --execute --inplace src/02_ingest_hive.ipynb` |
+| Partie 2 : Avro / ORC / Parquet | [src/03_formats_benchmark.ipynb](src/03_formats_benchmark.ipynb) | `docker compose exec spark jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 src/03_formats_benchmark.ipynb` |
+| Partie 3 : Parquet ou HBase | [src/04_parquet_vs_hbase.ipynb](src/04_parquet_vs_hbase.ipynb) | `docker compose exec spark jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 src/04_parquet_vs_hbase.ipynb` |
+| Partie 4 : Spark ML | [src/05_spark_ml.ipynb](src/05_spark_ml.ipynb) | `docker compose exec spark jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 src/05_spark_ml.ipynb` |
 
 Les datasets à télécharger sont décrits dans [data/README.md](data/README.md).
 
@@ -176,7 +186,7 @@ Les datasets à télécharger sont décrits dans [data/README.md](data/README.md
 
 ## 9. Partie 1 : Hive dans Spark SQL
 
-`02_ingest_hive.py` copie chaque CSV dans HDFS (`/data/raw/<dataset>/`) et déclare une **table externe** dans le Hive Metastore via Spark SQL (`CREATE TABLE ... USING csv LOCATION ...`). Le schéma est explicite et les colonnes sont renommées en snake_case, car Avro et Parquet refusent les espaces et les crochets de `Air temperature [K]`. Le script vérifie le nombre de lignes et compte les valeurs non nulles de chaque colonne pour s'assurer que chaque valeur a bien été convertie dans son type.
+`02_ingest_hive.ipynb` copie chaque CSV dans HDFS (`/data/raw/<dataset>/`) et déclare une **table externe** dans le Hive Metastore via Spark SQL (`CREATE TABLE ... USING csv LOCATION ...`). Le schéma est explicite et les colonnes sont renommées en snake_case, car Avro et Parquet refusent les espaces et les crochets de `Air temperature [K]`. Le notebook vérifie le nombre de lignes et compte les valeurs non nulles de chaque colonne pour s'assurer que chaque valeur a bien été convertie dans son type.
 
 Tables créées : `projet_bigdata.ai4i_csv`, `projet_bigdata.metro_traffic_csv`, `projet_bigdata.online_retail_csv`.
 
@@ -196,6 +206,7 @@ Tables créées : `projet_bigdata.ai4i_csv`, `projet_bigdata.metro_traffic_csv`,
   - Q3 `GROUP BY` ;
   - Q4 top-N.
 - **3 répétitions + 1 tour de chauffe**. Les formats sont mesurés à tour de rôle à chaque répétition. On retient la **médiane**, et le cache Spark est vidé avant chaque mesure.
+- **Relancer ou non les mesures** : le paramètre `RELANCER_MESURES` du notebook vaut `False` par défaut. Le notebook reprend alors les mesures brutes de `results/formats_runs.csv`, celles analysées ci-dessous, et recalcule médianes, tableaux et graphiques en quelques secondes. Avec `True`, il relance le benchmark complet (≈ 20 min) et remplace ces résultats.
 
 ### Résultats : Online Retail ×10 (5 419 090 lignes)
 
@@ -250,6 +261,7 @@ Toutes les configurations sont dans [results/formats_summary.csv](results/format
 | Analytique | Spark SQL sur une vue alimentée par le scan HBase | Spark SQL sur une vue Parquet |
 
 - **Validation** : HBase contient bien 541 909 lignes, et les trois requêtes analytiques renvoient **les mêmes résultats** sur HBase et sur Parquet.
+- **Relancer ou non les mesures** : comme pour la partie 2, le paramètre `RELANCER_MESURES` du notebook vaut `False` par défaut. Le notebook reprend alors les mesures brutes de `results/parquet_hbase_runs.csv`, analysées ci-dessous. Avec `True`, il recharge HBase et Parquet et relance toutes les mesures (≈ 10 min).
 
 ### Résultats (Online Retail ×1, 541 909 lignes)
 
@@ -315,6 +327,7 @@ Une architecture typique combine les deux : HBase comme couche de service temps 
   - l'**AUC-ROC** et l'exactitude sont données à titre indicatif. Un modèle qui prédit toujours « pas de panne » a 95,7 % d'exactitude sur ce test.
   - Les AUC sont calculées sur la **probabilité** de panne. La colonne `rawPrediction` n'est pas un score comparable pour tous les modèles : pour Naive Bayes, elle contient des log-vraisemblances, ce qui donnait une AUC-PR fausse de 0,05.
 - **Temps** : `cv_time_s` (validation croisée), `train_time_s` (entraînement final avec les meilleurs paramètres), `predict_time_s` (prédiction sur le test).
+- **Relancer ou non l'entraînement** : le paramètre `RELANCER_ENTRAINEMENT` du notebook vaut `False` par défaut. Le notebook reprend alors le tableau de `results/ml_results.csv`, analysé ci-dessous. Il recharge aussi le meilleur modèle depuis HDFS et le réévalue sur le test : on retrouve exactement les mêmes métriques, ce qui confirme que le modèle est bien sauvegardé et que la séparation train/test est reproductible. Avec `True`, il refait la validation croisée et l'entraînement des 7 algorithmes (≈ 12 min). C'est nécessaire au premier lancement sur une nouvelle installation, où le modèle n'existe pas encore.
 
 ### Tableau comparatif (ensemble de test)
 
