@@ -142,7 +142,6 @@ docker compose logs -f hbase
 ├── results/                  # mesures (CSV), plans d'exécution, figures/ (logs/ non versionné)
 └── docs/
     ├── screenshots/          # captures des installations et configurations
-    └── references/           # bibliographie : datasets, documentation, articles, ouvrages (+ .bib)
 ```
 
 ## 7. Problèmes rencontrés et solutions
