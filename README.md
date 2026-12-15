@@ -140,7 +140,9 @@ docker compose logs -f hbase
 ├── src/                      # notebooks du pipeline (01_, 02_, 03_...)
 ├── data/                     # datasets (non versionnés, voir data/README.md)
 ├── results/                  # mesures (CSV), plans d'exécution, figures/ (logs/ non versionné)
-└── docs/screenshots/         # captures des installations et configurations
+└── docs/
+    ├── screenshots/          # captures des installations et configurations
+    └── references/           # bibliographie : datasets, documentation, articles, ouvrages (+ .bib)
 ```
 
 ## 7. Problèmes rencontrés et solutions
@@ -235,7 +237,7 @@ Toutes les configurations sont dans [results/formats_summary.csv](results/format
 
 **Conclusion.** Avro convient à l'écriture et à l'échange de données, ligne par ligne. Parquet ou ORC conviennent au stockage analytique. Pour la suite du projet (comparaison avec HBase, Spark ML), on retient **Parquet** : il est le plus compact, il est le format par défaut de Spark et il est largement supporté (Hive, Spark, Trino, pandas/pyarrow).
 
-**Limites.** Une seule machine : HDFS et Spark partagent les mêmes disques et la même RAM, et le cache disque du système n'est pas vidé entre les mesures. Les valeurs absolues dépendent du matériel, mais les rapports entre formats sont stables d'une configuration à l'autre. Pour un rapport final, relancer avec `--runs 5`.
+**Limites.** Une seule machine : HDFS et Spark partagent les mêmes disques et la même RAM, et le cache disque du système n'est pas vidé entre les mesures. Les valeurs absolues dépendent du matériel, mais les rapports entre formats sont stables d'une configuration à l'autre. Pour des mesures plus robustes, relancer le notebook avec `RUNS = 5` et `RELANCER_MESURES = True`.
 
 ---
 
@@ -370,3 +372,15 @@ docker compose exec hiveserver2 beeline -u jdbc:hive2://localhost:10000 -n hive 
 6. **Temps d'entraînement.** Naive Bayes, l'arbre de décision et la régression logistique s'entraînent en moins de 3 s. La forêt aléatoire prend 9 s (ses arbres sont construits en parallèle), le gradient boosting 28 s (construction séquentielle). La validation croisée, environ 3 × 4 entraînements par modèle, représente l'essentiel du coût total.
 
 **Limites.** Avec 82 pannes dans le test, chaque panne compte pour 1,2 point de rappel, donc les écarts de quelques points entre modèles ne sont pas significatifs. Une validation croisée répétée ou un test plus large donnerait des intervalles de confiance. Le seuil de décision (0,5) n'a pas été optimisé. Les temps sont mesurés en `local[*]` sur une seule machine (8 cœurs).
+
+---
+
+## 13. Références
+
+La bibliographie complète est dans [`docs/references/`](docs/references/README.md) : sources et licences des jeux de données (UCI, CC BY 4.0), documentation officielle des versions utilisées (Hadoop 3.3.6, Hive 3.1.3, HBase 2.5.12, Spark 3.5.7), articles scientifiques (HDFS, Bigtable, Dremel, Spark SQL, ORC, comparaisons de formats, métriques d'évaluation) et ouvrages. Le fichier [`references.bib`](docs/references/references.bib) les fournit au format BibTeX.
+
+Jeux de données :
+
+- Hogue, J. (2019). *Metro Interstate Traffic Volume* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5X60B
+- Chen, D. (2015). *Online Retail* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5BW33
+- *AI4I 2020 Predictive Maintenance Dataset* [Dataset]. (2020). UCI Machine Learning Repository. https://doi.org/10.24432/C5HS5C

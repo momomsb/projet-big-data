@@ -8,6 +8,8 @@ Les fichiers de données ne sont pas versionnés (taille). Téléchargez-les dep
 | `Metro_Interstate_Traffic_Volume.csv` | Metro Interstate Traffic Volume | https://archive.ics.uci.edu/dataset/492 | 48 204 |
 | `Online Retail.xlsx` | Online Retail | https://archive.ics.uci.edu/dataset/352 | 541 909 |
 
+Les trois jeux sont sous licence CC BY 4.0 : toute réutilisation doit citer la source. Les citations complètes (DOI, auteurs, articles introductifs) sont dans [`docs/references/`](../docs/references/README.md#1-sources-des-jeux-de-données).
+
 Ensuite :
 
 ```powershell

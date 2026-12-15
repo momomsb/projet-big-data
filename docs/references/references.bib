@@ -1,0 +1,512 @@
+% Références du projet « Comparaison d'Avro, ORC et Parquet avec Hive, Spark SQL et Spark ML »
+% Classement et commentaires : voir README.md (identifiants [D*], [O*], [A*], [L*] en commentaire).
+% Encodage UTF-8 : utiliser biblatex + biber, ou \usepackage[utf8]{inputenc} avec BibTeX.
+
+% ---------------------------------------------------------------------------
+% 1. Jeux de données (UCI Machine Learning Repository, licence CC BY 4.0)
+% ---------------------------------------------------------------------------
+
+% [D1]
+@misc{hogue2019metro,
+  author       = {Hogue, John},
+  title        = {{Metro Interstate Traffic Volume}},
+  year         = {2019},
+  howpublished = {UCI Machine Learning Repository},
+  doi          = {10.24432/C5X60B},
+  url          = {https://archive.ics.uci.edu/dataset/492/metro+interstate+traffic+volume},
+  note         = {Licence CC BY 4.0}
+}
+
+% [D2]
+@misc{chen2015onlineretail,
+  author       = {Chen, Daqing},
+  title        = {{Online Retail}},
+  year         = {2015},
+  howpublished = {UCI Machine Learning Repository},
+  doi          = {10.24432/C5BW33},
+  url          = {https://archive.ics.uci.edu/dataset/352/online+retail},
+  note         = {Licence CC BY 4.0}
+}
+
+% [D3] La fiche UCI ne nomme pas d'auteur : voir matzka2020xai pour l'article introductif.
+@misc{ai4i2020dataset,
+  title        = {{AI4I 2020 Predictive Maintenance Dataset}},
+  year         = {2020},
+  howpublished = {UCI Machine Learning Repository},
+  doi          = {10.24432/C5HS5C},
+  url          = {https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset},
+  note         = {Licence CC BY 4.0}
+}
+
+% ---------------------------------------------------------------------------
+% 2. Documentation officielle (versions utilisées dans docker-compose.yml)
+% ---------------------------------------------------------------------------
+
+% [O1]
+@manual{hadoop336docs,
+  title        = {{Apache Hadoop 3.3.6 Documentation}},
+  organization = {The Apache Software Foundation},
+  year         = {2023},
+  url          = {https://hadoop.apache.org/docs/r3.3.6/}
+}
+
+% [O2]
+@manual{hdfsarchitecture,
+  title        = {{HDFS Architecture}},
+  organization = {The Apache Software Foundation},
+  note         = {Apache Hadoop 3.3.6},
+  url          = {https://hadoop.apache.org/docs/r3.3.6/hadoop-project-dist/hadoop-hdfs/HdfsDesign.html}
+}
+
+% [O6]
+@manual{hivelanguagemanual,
+  title        = {{Apache Hive Language Manual}},
+  organization = {The Apache Software Foundation},
+  url          = {https://cwiki.apache.org/confluence/display/Hive/LanguageManual}
+}
+
+% [O7]
+@manual{hivemetastore3,
+  title        = {{Hive Metastore 3.0 Administration}},
+  organization = {The Apache Software Foundation},
+  url          = {https://cwiki.apache.org/confluence/display/Hive/AdminManual+Metastore+3.0+Administration}
+}
+
+% [O10]
+@manual{hiveorc,
+  title        = {{Hive Language Manual: ORC Files}},
+  organization = {The Apache Software Foundation},
+  url          = {https://cwiki.apache.org/confluence/display/Hive/LanguageManual+ORC}
+}
+
+% [O11]
+@manual{hbasebook,
+  title        = {{Apache HBase Reference Guide}},
+  organization = {The Apache Software Foundation},
+  url          = {https://hbase.apache.org/book.html}
+}
+
+% [O13]
+@manual{happybasedocs,
+  title        = {{HappyBase Documentation}},
+  author       = {Bolhuis, Wouter},
+  url          = {https://happybase.readthedocs.io/en/latest/}
+}
+
+% [O14]
+@manual{spark357docs,
+  title        = {{Apache Spark 3.5.7 Documentation}},
+  organization = {The Apache Software Foundation},
+  year         = {2025},
+  url          = {https://spark.apache.org/docs/3.5.7/}
+}
+
+% [O16]
+@manual{sparkhivetables,
+  title        = {{Spark SQL Guide: Hive Tables}},
+  organization = {The Apache Software Foundation},
+  note         = {Apache Spark 3.5.7},
+  url          = {https://spark.apache.org/docs/3.5.7/sql-data-sources-hive-tables.html}
+}
+
+% [O20]
+@manual{sparkavro,
+  title        = {{Spark SQL Guide: Apache Avro Data Source}},
+  organization = {The Apache Software Foundation},
+  note         = {Apache Spark 3.5.7},
+  url          = {https://spark.apache.org/docs/3.5.7/sql-data-sources-avro.html}
+}
+
+% [O22]
+@manual{sparkmlguide,
+  title        = {{MLlib: Main Guide}},
+  organization = {The Apache Software Foundation},
+  note         = {Apache Spark 3.5.7},
+  url          = {https://spark.apache.org/docs/3.5.7/ml-guide.html}
+}
+
+% [O25]
+@manual{sparkmltuning,
+  title        = {{ML Tuning: Model Selection and Hyperparameter Tuning}},
+  organization = {The Apache Software Foundation},
+  note         = {Apache Spark 3.5.7},
+  url          = {https://spark.apache.org/docs/3.5.7/ml-tuning.html}
+}
+
+% [O27]
+@manual{parquetdocs,
+  title        = {{Apache Parquet Documentation}},
+  organization = {The Apache Software Foundation},
+  url          = {https://parquet.apache.org/docs/}
+}
+
+% [O29]
+@manual{parquetformat,
+  title        = {{Apache Parquet Format Specification}},
+  organization = {The Apache Software Foundation},
+  url          = {https://github.com/apache/parquet-format}
+}
+
+% [O31]
+@manual{orcspec,
+  title        = {{ORC Specification v1}},
+  organization = {The Apache Software Foundation},
+  url          = {https://orc.apache.org/specification/ORCv1/}
+}
+
+% [O33]
+@manual{avrospec,
+  title        = {{Apache Avro Specification 1.11.1}},
+  organization = {The Apache Software Foundation},
+  url          = {https://avro.apache.org/docs/1.11.1/specification/}
+}
+
+% [O35]
+@manual{dockercompose,
+  title        = {{Docker Compose Documentation}},
+  organization = {Docker Inc.},
+  url          = {https://docs.docker.com/compose/}
+}
+
+% [O40]
+@manual{postgresql15,
+  title        = {{PostgreSQL 15 Documentation}},
+  organization = {The PostgreSQL Global Development Group},
+  url          = {https://www.postgresql.org/docs/15/}
+}
+
+% ---------------------------------------------------------------------------
+% 3. Articles scientifiques
+% ---------------------------------------------------------------------------
+
+% [A1]
+@inproceedings{ghemawat2003gfs,
+  author    = {Ghemawat, Sanjay and Gobioff, Howard and Leung, Shun-Tak},
+  title     = {The {Google} File System},
+  booktitle = {Proceedings of the 19th ACM Symposium on Operating Systems Principles (SOSP '03)},
+  year      = {2003},
+  pages     = {29--43},
+  publisher = {ACM},
+  doi       = {10.1145/945445.945450}
+}
+
+% [A2]
+@article{dean2008mapreduce,
+  author  = {Dean, Jeffrey and Ghemawat, Sanjay},
+  title   = {{MapReduce}: Simplified Data Processing on Large Clusters},
+  journal = {Communications of the ACM},
+  year    = {2008},
+  volume  = {51},
+  number  = {1},
+  pages   = {107--113},
+  doi     = {10.1145/1327452.1327492}
+}
+
+% [A3]
+@inproceedings{shvachko2010hdfs,
+  author    = {Shvachko, Konstantin and Kuang, Hairong and Radia, Sanjay and Chansler, Robert},
+  title     = {The {Hadoop} Distributed File System},
+  booktitle = {2010 IEEE 26th Symposium on Mass Storage Systems and Technologies (MSST)},
+  year      = {2010},
+  pages     = {1--10},
+  publisher = {IEEE},
+  doi       = {10.1109/MSST.2010.5496972}
+}
+
+% [A4]
+@article{chang2008bigtable,
+  author  = {Chang, Fay and Dean, Jeffrey and Ghemawat, Sanjay and Hsieh, Wilson C. and Wallach, Deborah A. and Burrows, Mike and Chandra, Tushar and Fikes, Andrew and Gruber, Robert E.},
+  title   = {{Bigtable}: A Distributed Storage System for Structured Data},
+  journal = {ACM Transactions on Computer Systems},
+  year    = {2008},
+  volume  = {26},
+  number  = {2},
+  pages   = {1--26},
+  doi     = {10.1145/1365815.1365816}
+}
+
+% [A5]
+@article{thusoo2009hive,
+  author  = {Thusoo, Ashish and Sarma, Joydeep Sen and Jain, Namit and Shao, Zheng and Chakka, Prasad and Anthony, Suresh and Liu, Hao and Wyckoff, Pete and Murthy, Raghotham},
+  title   = {{Hive}: A Warehousing Solution over a Map-Reduce Framework},
+  journal = {Proceedings of the VLDB Endowment},
+  year    = {2009},
+  volume  = {2},
+  number  = {2},
+  pages   = {1626--1629},
+  doi     = {10.14778/1687553.1687609}
+}
+
+% [A6]
+@inproceedings{huai2014hive,
+  author    = {Huai, Yin and Chauhan, Ashutosh and Gates, Alan and Hagleitner, Gunther and Hanson, Eric N. and O'Malley, Owen and Pandey, Jitendra and Yuan, Yuan and Lee, Rubao and Zhang, Xiaodong},
+  title     = {Major Technical Advancements in {Apache Hive}},
+  booktitle = {Proceedings of the 2014 ACM SIGMOD International Conference on Management of Data},
+  year      = {2014},
+  pages     = {1235--1246},
+  publisher = {ACM},
+  doi       = {10.1145/2588555.2595630}
+}
+
+% [A7]
+@inproceedings{zaharia2012rdd,
+  author    = {Zaharia, Matei and Chowdhury, Mosharaf and Das, Tathagata and Dave, Ankur and Ma, Justin and McCauley, Murphy and Franklin, Michael J. and Shenker, Scott and Stoica, Ion},
+  title     = {Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing},
+  booktitle = {9th USENIX Symposium on Networked Systems Design and Implementation (NSDI 12)},
+  year      = {2012},
+  publisher = {USENIX Association},
+  url       = {https://www.usenix.org/conference/nsdi12/technical-sessions/presentation/zaharia}
+}
+
+% [A8]
+@inproceedings{armbrust2015sparksql,
+  author    = {Armbrust, Michael and Xin, Reynold S. and Lian, Cheng and Huai, Yin and Liu, Davies and Bradley, Joseph K. and Meng, Xiangrui and Kaftan, Tomer and Franklin, Michael J. and Ghodsi, Ali and Zaharia, Matei},
+  title     = {{Spark SQL}: Relational Data Processing in {Spark}},
+  booktitle = {Proceedings of the 2015 ACM SIGMOD International Conference on Management of Data},
+  year      = {2015},
+  pages     = {1383--1394},
+  publisher = {ACM},
+  doi       = {10.1145/2723372.2742797}
+}
+
+% [A9]
+@article{zaharia2016spark,
+  author  = {Zaharia, Matei and Xin, Reynold S. and Wendell, Patrick and Das, Tathagata and Armbrust, Michael and Dave, Ankur and Meng, Xiangrui and Rosen, Josh and Venkataraman, Shivaram and Franklin, Michael J. and Ghodsi, Ali and Gonzalez, Joseph and Shenker, Scott and Stoica, Ion},
+  title   = {{Apache Spark}: A Unified Engine for Big Data Processing},
+  journal = {Communications of the ACM},
+  year    = {2016},
+  volume  = {59},
+  number  = {11},
+  pages   = {56--65},
+  doi     = {10.1145/2934664}
+}
+
+% [A10]
+@article{meng2016mllib,
+  author  = {Meng, Xiangrui and Bradley, Joseph and Yavuz, Burak and Sparks, Evan and Venkataraman, Shivaram and Liu, Davies and Freeman, Jeremy and Tsai, D. B. and Amde, Manish and Owen, Sean and Xin, Doris and Xin, Reynold and Franklin, Michael J. and Zadeh, Reza and Zaharia, Matei and Talwalkar, Ameet},
+  title   = {{MLlib}: Machine Learning in {Apache Spark}},
+  journal = {Journal of Machine Learning Research},
+  year    = {2016},
+  volume  = {17},
+  number  = {34},
+  pages   = {1--7},
+  url     = {https://www.jmlr.org/papers/v17/15-237.html}
+}
+
+% [A11]
+@inproceedings{abadi2008columnstores,
+  author    = {Abadi, Daniel J. and Madden, Samuel R. and Hachem, Nabil},
+  title     = {Column-Stores vs. Row-Stores: How Different Are They Really?},
+  booktitle = {Proceedings of the 2008 ACM SIGMOD International Conference on Management of Data},
+  year      = {2008},
+  pages     = {967--980},
+  publisher = {ACM},
+  doi       = {10.1145/1376616.1376712}
+}
+
+% [A12]
+@article{melnik2010dremel,
+  author  = {Melnik, Sergey and Gubarev, Andrey and Long, Jing Jing and Romer, Geoffrey and Shivakumar, Shiva and Tolton, Matt and Vassilakis, Theo},
+  title   = {{Dremel}: Interactive Analysis of Web-Scale Datasets},
+  journal = {Proceedings of the VLDB Endowment},
+  year    = {2010},
+  volume  = {3},
+  number  = {1--2},
+  pages   = {330--339},
+  doi     = {10.14778/1920841.1920886}
+}
+
+% [A13]
+@article{ivanov2020columnar,
+  author  = {Ivanov, Todor and Pergolesi, Matteo},
+  title   = {The Impact of Columnar File Formats on {SQL}-on-{Hadoop} Engine Performance: A Study on {ORC} and {Parquet}},
+  journal = {Concurrency and Computation: Practice and Experience},
+  year    = {2020},
+  volume  = {32},
+  number  = {5},
+  pages   = {e5523},
+  doi     = {10.1002/cpe.5523}
+}
+
+% [A14]
+@article{plase2017avroparquet,
+  author  = {Plase, Daiga and Niedrite, Laila and Taranovs, Romans},
+  title   = {A Comparison of {HDFS} Compact Data Formats: {Avro} versus {Parquet}},
+  journal = {Mokslas -- Lietuvos ateitis / Science -- Future of Lithuania},
+  year    = {2017},
+  volume  = {9},
+  number  = {3},
+  pages   = {267--276},
+  doi     = {10.3846/mla.2017.1033}
+}
+
+% [A15]
+@article{breiman2001randomforests,
+  author  = {Breiman, Leo},
+  title   = {Random Forests},
+  journal = {Machine Learning},
+  year    = {2001},
+  volume  = {45},
+  number  = {1},
+  pages   = {5--32},
+  doi     = {10.1023/A:1010933404324}
+}
+
+% [A16]
+@article{friedman2001gbm,
+  author  = {Friedman, Jerome H.},
+  title   = {Greedy Function Approximation: A Gradient Boosting Machine},
+  journal = {The Annals of Statistics},
+  year    = {2001},
+  volume  = {29},
+  number  = {5},
+  pages   = {1189--1232},
+  doi     = {10.1214/aos/1013203451}
+}
+
+% [A17]
+@article{cortes1995svm,
+  author  = {Cortes, Corinna and Vapnik, Vladimir},
+  title   = {Support-Vector Networks},
+  journal = {Machine Learning},
+  year    = {1995},
+  volume  = {20},
+  number  = {3},
+  pages   = {273--297},
+  doi     = {10.1007/BF00994018}
+}
+
+% [A18]
+@article{rumelhart1986backprop,
+  author  = {Rumelhart, David E. and Hinton, Geoffrey E. and Williams, Ronald J.},
+  title   = {Learning Representations by Back-Propagating Errors},
+  journal = {Nature},
+  year    = {1986},
+  volume  = {323},
+  number  = {6088},
+  pages   = {533--536},
+  doi     = {10.1038/323533a0}
+}
+
+% [A19]
+@inproceedings{davis2006prroc,
+  author    = {Davis, Jesse and Goadrich, Mark},
+  title     = {The Relationship Between Precision-Recall and {ROC} Curves},
+  booktitle = {Proceedings of the 23rd International Conference on Machine Learning (ICML '06)},
+  year      = {2006},
+  pages     = {233--240},
+  publisher = {ACM},
+  doi       = {10.1145/1143844.1143874}
+}
+
+% [A20]
+@article{saito2015prplot,
+  author  = {Saito, Takaya and Rehmsmeier, Marc},
+  title   = {The Precision-Recall Plot Is More Informative than the {ROC} Plot When Evaluating Binary Classifiers on Imbalanced Datasets},
+  journal = {PLOS ONE},
+  year    = {2015},
+  volume  = {10},
+  number  = {3},
+  pages   = {e0118432},
+  doi     = {10.1371/journal.pone.0118432}
+}
+
+% [A21] Article introductif du jeu AI4I 2020
+@inproceedings{matzka2020xai,
+  author    = {Matzka, Stephan},
+  title     = {Explainable Artificial Intelligence for Predictive Maintenance Applications},
+  booktitle = {2020 Third International Conference on Artificial Intelligence for Industries (AI4I)},
+  year      = {2020},
+  pages     = {69--74},
+  publisher = {IEEE},
+  doi       = {10.1109/AI4I49448.2020.00023}
+}
+
+% [A22] Article introductif du jeu Online Retail
+@article{chen2012onlineretail,
+  author  = {Chen, Daqing and Sain, Sai Laing and Guo, Kun},
+  title   = {Data Mining for the Online Retail Industry: A Case Study of {RFM} Model-Based Customer Segmentation Using Data Mining},
+  journal = {Journal of Database Marketing \& Customer Strategy Management},
+  year    = {2012},
+  volume  = {19},
+  number  = {3},
+  pages   = {197--208},
+  doi     = {10.1057/dbm.2012.17}
+}
+
+% ---------------------------------------------------------------------------
+% 4. Ouvrages
+% ---------------------------------------------------------------------------
+
+% [L1]
+@book{white2015hadoop,
+  author    = {White, Tom},
+  title     = {Hadoop: The Definitive Guide},
+  edition   = {4},
+  publisher = {O'Reilly Media},
+  year      = {2015},
+  isbn      = {978-1-491-90163-2}
+}
+
+% [L2]
+@book{chambers2018spark,
+  author    = {Chambers, Bill and Zaharia, Matei},
+  title     = {Spark: The Definitive Guide: Big Data Processing Made Simple},
+  publisher = {O'Reilly Media},
+  year      = {2018},
+  isbn      = {978-1-491-91221-8}
+}
+
+% [L3]
+@book{damji2020learningspark,
+  author    = {Damji, Jules S. and Wenig, Brooke and Das, Tathagata and Lee, Denny},
+  title     = {Learning Spark: Lightning-Fast Data Analytics},
+  edition   = {2},
+  publisher = {O'Reilly Media},
+  year      = {2020}
+}
+
+% [L4]
+@book{george2011hbase,
+  author    = {George, Lars},
+  title     = {HBase: The Definitive Guide},
+  publisher = {O'Reilly Media},
+  year      = {2011},
+  isbn      = {978-1-449-39610-7}
+}
+
+% [L5]
+@book{capriolo2012programminghive,
+  author    = {Capriolo, Edward and Wampler, Dean and Rutherglen, Jason},
+  title     = {Programming Hive},
+  publisher = {O'Reilly Media},
+  year      = {2012}
+}
+
+% [L6]
+@book{kleppmann2017ddia,
+  author    = {Kleppmann, Martin},
+  title     = {Designing Data-Intensive Applications: The Big Ideas Behind Reliable, Scalable, and Maintainable Systems},
+  publisher = {O'Reilly Media},
+  year      = {2017},
+  isbn      = {978-1-449-37332-0}
+}
+
+% [L7]
+@book{hastie2009esl,
+  author    = {Hastie, Trevor and Tibshirani, Robert and Friedman, Jerome},
+  title     = {The Elements of Statistical Learning: Data Mining, Inference, and Prediction},
+  edition   = {2},
+  series    = {Springer Series in Statistics},
+  publisher = {Springer},
+  year      = {2009},
+  doi       = {10.1007/978-0-387-84858-7}
+}
+
+% [L8]
+@book{breiman1984cart,
+  author    = {Breiman, Leo and Friedman, Jerome H. and Olshen, Richard A. and Stone, Charles J.},
+  title     = {Classification and Regression Trees},
+  publisher = {Wadsworth},
+  year      = {1984}
+}

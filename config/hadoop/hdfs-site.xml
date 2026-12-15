@@ -5,7 +5,7 @@
     <name>dfs.replication</name>
     <value>1</value>
   </property>
-  <!-- Environnement de TP : pas de contrôle des permissions HDFS
+  <!-- Environnement pas de contrôle des permissions HDFS
        (Spark, Hive et HBase tournent sous des utilisateurs différents) -->
   <property>
     <name>dfs.permissions.enabled</name>
